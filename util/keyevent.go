@@ -1,8 +1,9 @@
+// Package util contains helpers for TTL values and for the keyspace
+// notifications of Redis.
 package util
 
 import (
 	"context"
-	"fmt"
 	"strings"
 
 	"github.com/redis/rueidis"
@@ -12,43 +13,37 @@ const (
 	nkeKey = "notify-keyspace-events"
 )
 
-// Enables expired notify-keyspace-events if not enabled
+// EnableExpiredNKE enables the keyspace notifications for expired keys in the
+// configuration of the server. Notifications that are already enabled stay
+// enabled. Nothing is written if the setting is already sufficient.
 func EnableExpiredNKE(ctx context.Context, rc rueidis.Client) error {
-	needUpdate := false
-
-	nke, err := GetNKE(ctx, rc)
+	current, err := GetNKE(ctx, rc)
 	if err != nil {
 		return err
 	}
 
+	nke := current
 	if !strings.Contains(nke, "K") {
-		nke = fmt.Sprintf("K%s", nke)
-
-		needUpdate = true
+		nke = "K" + nke
 	}
 
-	if !strings.Contains(nke, "x") && !strings.Contains(nke, "A") {
-		nke = fmt.Sprintf("%sx", nke)
-
-		needUpdate = true
+	// A is an alias for all event classes, including x
+	if !strings.ContainsAny(nke, "xA") {
+		nke += "x"
 	}
 
-	if needUpdate {
-		err = rc.Do(ctx, rc.B().
-			ConfigSet().
-			ParameterValue().
-			ParameterValue(nkeKey, nke).
-			Build()).Error()
-
-		if err != nil {
-			return err
-		}
+	if nke == current {
+		return nil
 	}
 
-	return nil
+	return rc.Do(ctx, rc.B().
+		ConfigSet().
+		ParameterValue().
+		ParameterValue(nkeKey, nke).
+		Build()).Error()
 }
 
-// Read notify-keyspace-events config
+// GetNKE reads the setting notify-keyspace-events of the server.
 func GetNKE(ctx context.Context, rc rueidis.Client) (string, error) {
 	res, err := rc.Do(ctx, rc.B().ConfigGet().Parameter(nkeKey).Build()).AsStrMap()
 	if err != nil {

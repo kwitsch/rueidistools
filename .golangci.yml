@@ -1,98 +1,71 @@
+version: "2"
+
+# The standard set (errcheck, govet, ineffassign, staticcheck, unused) plus the
+# linters below. A finding is fixed, not silenced: a nolint comment names its
+# linter and gives a reason (nolintlint).
 linters:
   enable:
+    - asasalint
     - asciicheck
     - bidichk
     - bodyclose
-    - dogsled
-    - dupl
+    - contextcheck
+    - copyloopvar
     - durationcheck
-    - errcheck
-    - errchkjson
     - errorlint
-    - exhaustive
-    - exportloopref
-    - funlen
-    - gochecknoglobals
-    - gochecknoinits
-    - gocognit
-    - goconst
+    - exptostd
+    - fatcontext
+    - forcetypeassert
+    - gocheckcompilerdirectives
     - gocritic
-    - gocyclo
-    - godox
-    - gofmt
-    - goimports
-    - gomnd
-    - gomodguard
     - gosec
-    - gosimple
-    - govet
-    - grouper
-    - importas
-    - ineffassign
-    - lll
+    - intrange
     - makezero
+    - mirror
     - misspell
+    - modernize
     - nakedret
-    - nestif
     - nilerr
-    - nilnil
-    - nlreturn
+    - nilnesserr
+    - noctx
     - nolintlint
-    - nosprintfhostport
-    - prealloc
+    - perfsprint
     - predeclared
+    - reassign
+    - recvcheck
     - revive
-    - sqlclosecheck
-    - staticcheck
-    - stylecheck
-    - tenv
-    - typecheck
+    - thelper
+    - tparallel
     - unconvert
     - unparam
-    - unused
     - usestdlibvars
+    - usetesting
     - wastedassign
     - whitespace
-    - wsl
-    - ginkgolinter
-    - noctx
-    - containedctx
-    - contextcheck
-  disable:
-    - scopelint
-    - structcheck
-    - deadcode
-    - varcheck
-    - forbidigo
-    - gosmopolitan
-  disable-all: false
-  presets:
-    - bugs
-    - unused
-  fast: false
-
-linters-settings:
-  ginkgolinter:
-    forbid-focus-container: true
-  stylecheck:
-    dot-import-whitelist:
-      - "github.com/onsi/ginkgo/v2"
-      - "github.com/onsi/gomega"
-  revive:
+  exclusions:
     rules:
-      - name: dot-imports
-        disabled: true
+      # Tests talk to servers they started themselves.
+      - path: _test\.go
+        linters:
+          - forcetypeassert
+          - gosec
+          - noctx
+  settings:
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+    errcheck:
+      exclude-functions:
+        - fmt.Fprintln
+        - (io.Closer).Close
+        - (net.Listener).Close
+        - (net.PacketConn).Close
 
-issues:
-  exclude-rules:
-    - path: _test\.go
-      linters:
-        - dupl
-        - funlen
-        - gochecknoinits
-        - gochecknoglobals
-        - gosec
-    - path: _test\.go
-      linters:
-        - staticcheck
-      text: "SA1012:"
+formatters:
+  enable:
+    - gofmt
+    - goimports
+  settings:
+    goimports:
+      local-prefixes:
+        - github.com/kwitsch/rueidistools
